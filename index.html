@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My24 — Daily Planner & Reminders</title>
+  <style>
+    :root{
+      --bg:#0f172a;         /* slate-900 */
+      --card:#111827;       /* gray-900 */
+      --muted:#334155;      /* slate-600 */
+      --text:#e5e7eb;       /* gray-200 */
+      --accent:#22c55e;     /* green-500 */
+      --danger:#ef4444;     /* red-500 */
+      --warn:#f59e0b;       /* amber-500 */
+      --ring:#38bdf8;       /* sky-400 */
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:linear-gradient(180deg,#0b1224,#0f172a 30%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    header{padding:28px 18px 10px; text-align:center}
+    h1{margin:0;font-size:28px;letter-spacing:.5px}
+    .sub{opacity:.8;font-size:14px;margin-top:6px}
+
+    .wrap{max-width:980px;margin:18px auto;padding:0 16px 32px;display:grid;gap:16px}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid #1f2937;border-radius:18px;box-shadow:var(--shadow)}
+    .card h2{margin:0;padding:16px 18px;border-bottom:1px solid #1f2937;font-size:18px}
+    .card .body{padding:16px 18px}
+
+    /* Form */
+    form{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;align-items:end}
+    form .full{grid-column:1/-1}
+    label{display:block;font-size:12px;opacity:.85;margin-bottom:6px}
+    input[type="text"], input[type="time"], select{
+      width:100%;padding:10px 12px;border-radius:12px;border:1px solid #253041;background:#0b1220;color:var(--text);
+      outline:none; transition:border .15s, box-shadow .15s;
+    }
+    input:focus, select:focus{border-color:var(--ring); box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{
+      border:0;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:600;
+      background:var(--accent);color:#062b12;box-shadow:0 6px 16px rgba(34,197,94,.25);
+    }
+    .btn.secondary{background:#0b1220;color:var(--text);border:1px solid #253041;box-shadow:none}
+    .btn.warn{background:var(--warn);color:#2b1600}
+    .btn.danger{background:var(--danger);color:#2b0606}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+
+    /* Table */
+    table{width:100%;border-collapse:collapse}
+    th, td{padding:10px 12px;border-bottom:1px solid #1f2937;text-align:left;font-size:14px}
+    th{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.04em}
+    tr:hover{background:#0c1628}
+    .pill{
+      padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px
+    }
+    .pill .dot{width:8px;height:8px;border-radius:50%}
+    .cat-prayer{background:rgba(14,165,233,.12)}        /* sky */
+    .cat-meal{background:rgba(245,158,11,.12)}          /* amber */
+    .cat-work{background:rgba(59,130,246,.12)}          /* blue */
+    .cat-study{background:rgba(168,85,247,.12)}         /* purple */
+    .cat-fun{background:rgba(34,197,94,.12)}            /* green */
+    .cat-sleep{background:rgba(148,163,184,.15)}        /* slate */
+    .cat-custom{background:rgba(250,204,21,.12)}        /* yellow */
+
+    .actions{display:flex;gap:8px}
+    .muted{color:#94a3b8}
+    .nowbar{margin-top:8px;font-size:12px;opacity:.8}
+
+    .footer-note{font-size:12px;opacity:.75;margin-top:8px}
+    .kbd{background:#0b1220;border:1px solid #253041;border-bottom-width:2px;padding:2px 6px;border-radius:6px}
+
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .chip{border:1px dashed #334155;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My24 — Daily Planner & Reminders</h1>
+    <div class="sub">Plan your 24-hour routine, customize time slots, and (optionally) get notifications on your phone.</div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <!-- Planner -->
+      <section class="card">
+        <h2>Plan Your Day</h2>
+        <div class="body">
+          <form id="slotForm" autocomplete="off">
+            <div>
+              <label for="title">Title</label>
+              <input id="title" type="text" placeholder="e.g., Fajr, Work, Study, Dinner" required />
+            </div>
+            <div>
+              <label for="category">Category</label>
+              <select id="category">
+                <option value="prayer">Prayer</option>
+                <option value="meal">Meal</option>
+                <option value="work">Work</option>
+                <option value="study">Study</option>
+                <option value="fun">Fun</option>
+                <option value="sleep">Sleep</option>
+                <option value="custom" selected>Custom</option>
+              </select>
+            </div>
+            <div>
+              <label for="start">Start</label>
+              <input id="start" type="time" required />
+            </div>
+            <div>
+              <label for="end">End</label>
+              <input id="end" type="time" required />
+            </div>
+
+            <div class="row full">
+              <button class="btn" type="submit" id="saveBtn">Add Slot</button>
+              <button class="btn secondary" type="button" id="resetBtn">Reset</button>
+              <button class="btn warn" type="button" id="prefillBtn" title="Add a suggested daily template">Add Sample Day</button>
+              <button class="btn danger" type="button" id="clearBtn" title="Remove all slots">Clear All</button>
+            </div>
+          </form>
+
+          <div class="nowbar" id="nowbar">Now: —</div>
+          <div class="footer-note">Tip: Click a row to edit. Use <span class="kbd">Ctrl</span>/<span class="kbd">Cmd</span> + <span class="kbd">S</span> to save form quickly.</div>
+        </div>
+      </section>
+
+      <!-- Notifications & Utilities -->
+      <section class="card">
+        <h2>Reminders & Utilities</h2>
+        <div class="body">
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn" id="enableNotiBtn">Enable Notifications</button>
+            <button class="btn secondary" id="testNotiBtn">Send Test Notification</button>
+            <button class="btn secondary" id="exportBtn">Export JSON</button>
+            <button class="btn secondary" id="importBtn">Import JSON</button>
+          </div>
+          <div class="chips" id="quickChips">
+            <div class="chip" data-title="Fajr" data-cat="prayer" data-start="05:00" data-end="05:30">+ Fajr 05:00–05:30</div>
+            <div class="chip" data-title="Work" data-cat="work" data-start="09:00" data-end="17:00">+ Work 09:00–17:00</div>
+            <div class="chip" data-title="Lunch" data-cat="meal" data-start="13:00" data-end="13:30">+ Lunch 13:00–13:30</div>
+            <div class="chip" data-title="Study" data-cat="study" data-start="20:00" data-end="22:00">+ Study 20:00–22:00</div>
+            <div class="chip" data-title="Sleep" data-cat="sleep" data-start="23:00" data-end="05:00">+ Sleep 23:00–05:00</div>
+          </div>
+          <p class="footer-note">
+            Notifications work while this page is open (web limitation). For all-day alerts even when closed, convert this into a PWA or a native app (e.g., Thunkable) later.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Schedule Table -->
+    <section class="card">
+      <h2>Today’s Schedule</h2>
+      <div class="body">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th class="muted">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /************** Utilities **************/
+    const $ = (q, el=document) => el.querySelector(q);
+    const $$ = (q, el=document) => Array.from(el.querySelectorAll(q));
+    const pad = n => String(n).padStart(2,'0');
+    const toMinutes = t => {
+      // "HH:MM" -> minutes since 00:00 (0..1439)
+      const [h,m] = t.split(':').map(Number);
+      return h*60 + m;
+    };
+    const fromMinutes = mins => `${pad(Math.floor(mins/60)%24)}:${pad(mins%60)}`;
+
+    function categoryPill(cat){
+      const map = {
+        prayer: {cls:'cat-prayer', dot:'#38bdf8', label:'Prayer'},
+        meal:   {cls:'cat-meal',   dot:'#f59e0b', label:'Meal'},
+        work:   {cls:'cat-work',   dot:'#3b82f6', label:'Work'},
+        study:  {cls:'cat-study',  dot:'#a855f7', label:'Study'},
+        fun:    {cls:'cat-fun',    dot:'#22c55e', label:'Fun'},
+        sleep:  {cls:'cat-sleep',  dot:'#94a3b8', label:'Sleep'},
+        custom: {cls:'cat-custom', dot:'#eab308', label:'Custom'}
+      };
+      const meta = map[cat] ?? map.custom;
+      return `<span class="pill ${meta.cls}"><span class="dot" style="background:${meta.dot}"></span>${meta.label}</span>`;
+    }
+
+    /************** Storage **************/
+    const KEY = 'my24.schedule.v1';
+    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+    const save = data => localStorage.setItem(KEY, JSON.stringify(data));
+
+    /************** State **************/
+    let schedule = load(); // [{id,title,cat,start,end}]
+    let editingId = null;
+    let notiEnabled = (Notification && Notification.permission === 'granted');
+    let timers = [];
+
+    /************** DOM **************/
+    const form = $('#slotForm');
+    const titleEl = $('#title');
+    const catEl = $('#category');
+    const startEl = $('#start');
+    const endEl = $('#end');
+    const saveBtn = $('#saveBtn');
+    const resetBtn = $('#resetBtn');
+    const prefillBtn = $('#prefillBtn');
+    const clearBtn = $('#clearBtn');
+    const tbody = $('#tbody');
+    const nowbar = $('#nowbar');
+
+    const enableNotiBtn = $('#enableNotiBtn');
+    const testNotiBtn = $('#testNotiBtn');
+    const exportBtn = $('#exportBtn');
+    const importBtn = $('#importBtn');
+
+    /************** Render **************/
+    function normalizeSlot(s){
+      // handle overnight spans (e.g., 23:00-05:00) by allowing end < start (wrap next day)
+      const st = toMinutes(s.start);
+      const en = toMinutes(s.end);
+      return {...s, _start: st, _end: en, _wrap: en <= st};
+    }
+
+    function sortSlots(a,b){
+      // sort by start time considering wrap for readability
+      if (a._wrap && !b._wrap) return 1;
+      if (!a._wrap && b._wrap) return -1;
+      return a._start - b._start;
+    }
+
+    function render(){
+      const rows = schedule.map(normalizeSlot).sort(sortSlots);
+      tbody.innerHTML = rows.map((s,idx) => {
+        const timeTxt = `${s.start}–${s.end}${s._wrap ? ' (overnight)' : ''}`;
+        return `<tr data-id="${s.id}" class="row-item">
+          <td>${idx+1}</td>
+          <td>${timeTxt}</td>
+          <td>${escapeHtml(s.title)}</td>
+          <td>${categoryPill(s.cat)}</td>
+          <td class="actions">
+            <button class="btn secondary btn-small" data-act="edit">Edit</button>
+            <button class="btn danger btn-small" data-act="del">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      // bind row actions
+      $$('#tbody .row-item').forEach(tr=>{
+        tr.addEventListener('click', (e)=>{
+          const id = tr.getAttribute('data-id');
+          if (e.target.dataset.act === 'edit') return loadIntoForm(id);
+          if (e.target.dataset.act === 'del') return deleteSlot(id);
+          // click anywhere else -> edit
+          loadIntoForm(id);
+        });
+      });
+
+      // update "Now"
+      updateNowbar();
+      // reschedule notifications
+      resetTimers();
+      scheduleNotifications();
+    }
+
+    function escapeHtml(s){
+      return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    /************** CRUD **************/
+    function addOrUpdate(e){
+      e.preventDefault();
+      const title = titleEl.value.trim();
+      const cat = catEl.value;
+      const start = startEl.value;
+      const end = endEl.value;
+
+      if (!title || !start || !end) return;
+      if (!isValidTime(start) || !isValidTime(end)) { alert('Invalid time format.'); return; }
+      if (!spansReasonable(start, end)) { 
+        if (!confirm('This slot spans more than 16 hours. Continue?')) return;
+      }
+
+      const item = { id: editingId ?? String(Date.now()), title, cat, start, end };
+      if (editingId){
+        schedule = schedule.map(s => s.id === editingId ? item : s);
+      } else {
+        schedule.push(item);
+      }
+      save(schedule);
+      editingId = null;
+      saveBtn.textContent = 'Add Slot';
+      form.reset();
+      render();
+    }
+
+    function loadIntoForm(id){
+      const s = schedule.find(x => x.id === id);
+      if (!s) return;
+      editingId = id;
+      titleEl.value = s.title;
+      catEl.value = s.cat;
+      startEl.value = s.start;
+      endEl.value = s.end;
+      saveBtn.textContent = 'Update Slot';
+      titleEl.focus();
+    }
+
+    function deleteSlot(id){
+      if (!confirm('Delete this slot?')) return;
+      schedule = schedule.filter(s => s.id !== id);
+      save(schedule);
+      if (editingId === id){ editingId = null; saveBtn.textContent = 'Add Slot'; form.reset(); }
+      render();
+    }
+
+    function clearAll(){
+      if (!confirm('Clear ALL slots?')) return;
+      schedule = [];
+      save(schedule);
+      editingId = null;
+      form.reset();
+      saveBtn.textContent = 'Add Slot';
+      render();
+    }
+
+    function prefill(){
+      const template = [
+        {title:'Fajr', cat:'prayer', start:'05:00', end:'05:30'},
+        {title:'Quran/Study', cat:'study', start:'05:30', end:'06:00'},
+        {title:'Breakfast & Prep', cat:'meal', start:'06:00', end:'08:30'},
+        {title:'Work/Duty', cat:'work', start:'09:00', end:'17:00'},
+        {title:'Lunch', cat:'meal', start:'13:00', end:'13:30'},
+        {title:'Asr', cat:'prayer', start:'17:30', end:'18:00'},
+        {title:'Family/Relax', cat:'fun', start:'18:00', end:'19:00'},
+        {title:'Maghrib + Dinner', cat:'meal', start:'19:00', end:'20:00'},
+        {title:'Study (Pomodoro)', cat:'study', start:'20:00', end:'22:00'},
+        {title:'Isha + Review', cat:'prayer', start:'22:00', end:'22:30'},
+        {title:'Sleep', cat:'sleep', start:'23:00', end:'05:00'},
+      ];
+      // Merge without duplicating identical (title+start)
+      const keys = new Set(schedule.map(s => s.title+'|'+s.start));
+      template.forEach(t=>{
+        const k = t.title+'|'+t.start;
+        if (!keys.has(k)) schedule.push({...t, id:String(Date.now()+Math.random())});
+      });
+      save(schedule);
+      render();
+    }
+
+    /************** Validation **************/
+    function isValidTime(t){ return /^\d{2}:\d{2}$/.test(t); }
+    function spansReasonable(start,end){
+      // if span > 16h, warn
+      const s = toMinutes(start), e = toMinutes(end);
+      const span = (e > s) ? (e - s) : (e + 1440 - s);
+      return span <= 16*60;
+    }
+
+    /************** Notifications **************/
+    function requestNotifications(){
+      if (!('Notification' in window)) { alert('Notifications not supported in this browser.'); return; }
+      Notification.requestPermission().then(p=>{
+        notiEnabled = (p === 'granted');
+        alert(notiEnabled ? 'Notifications enabled ✅' : 'Notifications denied or blocked.');
+      });
+    }
+
+    function notifyNow(title, body){
+      if (notiEnabled && document.visibilityState !== 'hidden'){
+        try { new Notification(title, { body }); } catch(e){}
+      } else {
+        // fallback
+        console.log('[Reminder]', title, body);
+      }
+    }
+
+    function resetTimers(){
+      timers.forEach(id => clearTimeout(id));
+      timers = [];
+    }
+
+    function scheduleNotifications(){
+      if (!('Notification' in window)) return;
+      const now = new Date();
+      schedule.map(normalizeSlot).forEach(s=>{
+        // notify at start time
+        const t1 = nextTimeTodayOrTomorrow(s.start, now);
+        const ms1 = t1 - now;
+        if (ms1 >= 0){
+          timers.push(setTimeout(()=>{
+            notifyNow('⏰ Time to start: ' + s.title, `${s.start} → ${s.end}`);
+            // schedule again for tomorrow
+            scheduleNotifications();
+          }, ms1));
+        }
+        // optional: notify near end
+        const t2 = nextTimeTodayOrTomorrow(s.end, now);
+        const ms2 = t2 - now;
+        if (ms2 >= 0){
+          timers.push(setTimeout(()=>{
+            notifyNow('✅ Finished slot: ' + s.title, `Ended at ${s.end}`);
+            scheduleNotifications();
+          }, ms2));
+        }
+      });
+    }
+
+    function nextTimeTodayOrTomorrow(hhmm, base){
+      const [h,m] = hhmm.split(':').map(Number);
+      const t = new Date(base);
+      t.setHours(h, m, 0, 0);
+      if (t <= base) t.setDate(t.getDate()+1);
+      return t;
+    }
+
+    /************** Now bar **************/
+    function updateNowbar(){
+      const now = new Date();
+      const txt = `Now: ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      nowbar.textContent = txt;
+    }
+    setInterval(updateNowbar, 20_000);
+
+    /************** Import/Export **************/
+    function exportJSON(){
+      const blob = new Blob([JSON.stringify(schedule, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'my24-schedule.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(){
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'application/json';
+      inp.onchange = () => {
+        const file = inp.files[0];
+        const reader = new FileReader();
+        reader.onload = () => {
+          try{
+            const data = JSON.parse(reader.result);
+            if (!Array.isArray(data)) throw new Error();
+            // normalize
+            schedule = data.map(d => ({
+              id: d.id ?? String(Date.now()+Math.random()),
+              title: d.title ?? 'Untitled',
+              cat: d.cat ?? 'custom',
+              start: d.start ?? '09:00',
+              end: d.end ?? '10:00'
+            }));
+            save(schedule);
+            render();
+          }catch(e){ alert('Invalid JSON file.'); }
+        };
+        reader.readAsText(file);
+      };
+      inp.click();
+    }
+
+    /************** Keyboard save **************/
+    window.addEventListener('keydown', (e)=>{
+      if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){
+        e.preventDefault();
+        saveBtn.click();
+      }
+    });
+
+    /************** Quick chips **************/
+    $$('#quickChips .chip').forEach(ch=>{
+      ch.addEventListener('click', ()=>{
+        titleEl.value = ch.dataset.title;
+        catEl.value = ch.dataset.cat;
+        startEl.value = ch.dataset.start;
+        endEl.value = ch.dataset.end;
+        titleEl.focus();
+      });
+    });
+
+    /************** Events **************/
+    form.addEventListener('submit', addOrUpdate);
+    resetBtn.addEventListener('click', ()=>{ editingId=null; form.reset(); saveBtn.textContent='Add Slot'; });
+    clearBtn.addEventListener('click', clearAll);
+    prefillBtn.addEventListener('click', prefill);
+
+    enableNotiBtn.addEventListener('click', requestNotifications);
+    testNotiBtn.addEventListener('click', ()=> notifyNow('🔔 Test Notification', 'If you can see this, notifications work!'));
+    exportBtn.addEventListener('click', exportJSON);
+    importBtn.addEventListener('click', importJSON);
+
+    /************** Init **************/
+    render();
+  </script>
+</body>
+</html>
